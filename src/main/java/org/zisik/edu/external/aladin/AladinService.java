@@ -45,7 +45,7 @@ public class AladinService {
     @Transactional
     public BookResponse importBookByIsbn(String isbn) {
         // 이미 DB에 있는지 확인
-        Optional<Book> existingBook = bookRepository.findByIsbn(isbn);
+        Optional<Book> existingBook = bookRepository.findFirstByIsbn(isbn);
         if (existingBook.isPresent()) {
             return BookResponse.from(existingBook.get());
         }
@@ -66,7 +66,7 @@ public class AladinService {
     @Transactional
     public BookResponse importBookByItemId(String itemId) {
         // 이미 DB에 있는지 확인
-        Optional<Book> existingBook = bookRepository.findByAladinItemId(itemId);
+        Optional<Book> existingBook = bookRepository.findFirstByAladinItemId(itemId);
         if (existingBook.isPresent()) {
             return BookResponse.from(existingBook.get());
         }
@@ -97,7 +97,7 @@ public class AladinService {
                 .map(item -> {
                     // 이미 DB에 있는지 확인
                     String isbn = item.getIsbn13() != null ? item.getIsbn13() : item.getIsbn();
-                    Optional<Book> existingBook = bookRepository.findByIsbn(isbn);
+                    Optional<Book> existingBook = bookRepository.findFirstByIsbn(isbn);
                     if (existingBook.isPresent()) {
                         return BookResponse.from(existingBook.get());
                     }

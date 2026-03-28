@@ -15,4 +15,12 @@ public interface MailRepository extends JpaRepository<Mail, Long> {
     Page<Mail> findByRecipientId(Long recipientId, Pageable pageable);
 
     long countByRecipientIdAndIsReadFalse(Long recipientId);
+
+    long countByRecipientIdIsNullAndType(MailType type);
+
+    long countByRecipientIdAndTypeNot(Long recipientId, MailType type);
+
+    long countByRecipientIdIsNullAndTypeAndIsReadFalse(MailType type);
+
+    long countByRecipientIdAndTypeNotAndIsReadFalse(Long recipientId, MailType type);
 }

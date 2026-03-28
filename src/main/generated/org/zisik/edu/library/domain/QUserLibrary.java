@@ -29,6 +29,8 @@ public class QUserLibrary extends EntityPathBase<UserLibrary> {
 
     public final NumberPath<Long> id = createNumber("id", Long.class);
 
+    public final BooleanPath isFavorite = createBoolean("isFavorite");
+
     public final DateTimePath<java.time.LocalDateTime> registeredAt = createDateTime("registeredAt", java.time.LocalDateTime.class);
 
     public final NumberPath<Integer> rereadCount = createNumber("rereadCount", Integer.class);
@@ -36,6 +38,8 @@ public class QUserLibrary extends EntityPathBase<UserLibrary> {
     public final DateTimePath<java.time.LocalDateTime> startedAt = createDateTime("startedAt", java.time.LocalDateTime.class);
 
     public final EnumPath<ReadingStatus> status = createEnum("status", ReadingStatus.class);
+
+    public final StringPath userMemo = createString("userMemo");
 
     public final NumberPath<Integer> userRating = createNumber("userRating", Integer.class);
 

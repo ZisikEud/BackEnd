@@ -10,9 +10,13 @@ import org.springframework.web.bind.annotation.*;
 import org.zisik.edu.config.auth.PrincipalDetails;
 import org.zisik.edu.library.domain.ReadingStatus;
 import org.zisik.edu.library.request.AddBookToLibraryRequest;
+import org.zisik.edu.library.request.LibrarySearchRequest;
 import org.zisik.edu.library.request.UpdateLibraryBookRequest;
+import org.zisik.edu.library.response.LibraryStatsResponse;
 import org.zisik.edu.library.response.UserLibraryResponse;
 import org.zisik.edu.library.service.LibraryService;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/library")
@@ -65,5 +69,31 @@ public class LibraryController {
             @AuthenticationPrincipal PrincipalDetails principal,
             @PathVariable Long id) {
         return libraryService.startReread(principal.getAccount().getId(), id);
+    }
+
+    @GetMapping("/search")
+    public List<UserLibraryResponse> searchLibrary(
+            @AuthenticationPrincipal PrincipalDetails principal,
+            @ModelAttribute LibrarySearchRequest request) {
+        return libraryService.searchLibrary(principal.getAccount().getId(), request);
+    }
+
+    @GetMapping("/stats")
+    public LibraryStatsResponse getLibraryStats(
+            @AuthenticationPrincipal PrincipalDetails principal) {
+        return libraryService.getLibraryStats(principal.getAccount().getId());
+    }
+
+    @PostMapping("/books/{id}/favorite")
+    public UserLibraryResponse toggleFavorite(
+            @AuthenticationPrincipal PrincipalDetails principal,
+            @PathVariable Long id) {
+        return libraryService.toggleFavorite(principal.getAccount().getId(), id);
+    }
+
+    @GetMapping("/categories")
+    public List<String> getAllCategories(
+            @AuthenticationPrincipal PrincipalDetails principal) {
+        return libraryService.getAllCategories(principal.getAccount().getId());
     }
 }

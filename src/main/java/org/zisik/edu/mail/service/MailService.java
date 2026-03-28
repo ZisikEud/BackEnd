@@ -14,6 +14,7 @@ import org.zisik.edu.mail.repository.MailRepository;
 import org.zisik.edu.mail.request.SendFeedbackRequest;
 import org.zisik.edu.mail.response.FeedbackResponse;
 import org.zisik.edu.mail.response.MailResponse;
+import org.zisik.edu.mail.response.MailboxSummaryResponse;
 
 @Service
 @RequiredArgsConstructor
@@ -60,5 +61,44 @@ public class MailService {
 
     public long getUnreadCount(Long accountId) {
         return mailRepository.countByRecipientIdAndIsReadFalse(accountId);
+    }
+
+    public MailboxSummaryResponse getMailboxSummary(Long accountId) {
+        long unreadNotices = mailRepository.countByRecipientIdIsNullAndTypeAndIsReadFalse(MailType.NOTICE);
+        long unreadMails = mailRepository.countByRecipientIdAndTypeNotAndIsReadFalse(accountId, MailType.NOTICE);
+        long totalNotices = mailRepository.countByRecipientIdIsNullAndType(MailType.NOTICE);
+        long totalMails = mailRepository.countByRecipientIdAndTypeNot(accountId, MailType.NOTICE);
+
+        return MailboxSummaryResponse.of(unreadNotices, unreadMails, totalNotices, totalMails);
+    }
+
+    @Transactional
+    public void deleteMail(Long accountId, Long mailId) {
+        Mail mail = mailRepository.findById(mailId)
+                .orElseThrow(() -> new InvalidRequest("메일을 찾을 수 없습니다."));
+
+        // 공지사항은 삭제 불가
+        if (mail.getType() == MailType.NOTICE) {
+            throw new InvalidRequest("공지사항은 삭제할 수 없습니다.");
+        }
+
+        // 본인 메일만 삭제 가능
+        if (!mail.getRecipientId().equals(accountId)) {
+            throw new InvalidRequest("본인의 메일만 삭제할 수 있습니다.");
+        }
+
+        mailRepository.delete(mail);
+    }
+
+    public MailResponse getMail(Long accountId, Long mailId) {
+        Mail mail = mailRepository.findById(mailId)
+                .orElseThrow(() -> new InvalidRequest("메일을 찾을 수 없습니다."));
+
+        // 공지가 아닌 경우 본인 메일만 조회 가능
+        if (mail.getRecipientId() != null && !mail.getRecipientId().equals(accountId)) {
+            throw new InvalidRequest("본인의 메일만 조회할 수 있습니다.");
+        }
+
+        return MailResponse.from(mail);
     }
 }

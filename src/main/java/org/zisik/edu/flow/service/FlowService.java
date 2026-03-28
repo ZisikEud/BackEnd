@@ -3,19 +3,28 @@ package org.zisik.edu.flow.service;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.zisik.edu.book.domain.Book;
+import org.zisik.edu.book.repositroy.BookRepository;
+import org.zisik.edu.exception.BookmarkNotFound;
 import org.zisik.edu.exception.FlowSessionNotFound;
 import org.zisik.edu.exception.LibraryBookNotFound;
+import org.zisik.edu.flow.domain.Bookmark;
 import org.zisik.edu.flow.domain.FlowMemo;
 import org.zisik.edu.flow.domain.FlowSession;
+import org.zisik.edu.flow.repository.BookmarkRepository;
 import org.zisik.edu.flow.repository.FlowMemoRepository;
 import org.zisik.edu.flow.repository.FlowSessionRepository;
+import org.zisik.edu.flow.request.CreateBookmarkRequest;
 import org.zisik.edu.flow.request.CreateFlowMemoRequest;
 import org.zisik.edu.flow.request.EndFlowSessionRequest;
 import org.zisik.edu.flow.request.StartFlowSessionRequest;
+import org.zisik.edu.flow.response.BookmarkResponse;
 import org.zisik.edu.flow.response.FlowMemoResponse;
 import org.zisik.edu.flow.response.FlowSessionResponse;
+import org.zisik.edu.flow.response.FlowSessionResultResponse;
 import org.zisik.edu.library.domain.UserLibrary;
 import org.zisik.edu.library.repository.UserLibraryRepository;
+import org.zisik.edu.user.repository.UserProfileRepository;
 
 import java.util.List;
 
@@ -27,6 +36,9 @@ public class FlowService {
     private final FlowSessionRepository flowSessionRepository;
     private final FlowMemoRepository flowMemoRepository;
     private final UserLibraryRepository userLibraryRepository;
+    private final BookmarkRepository bookmarkRepository;
+    private final BookRepository bookRepository;
+    private final UserProfileRepository userProfileRepository;
 
     @Transactional
     public FlowSessionResponse startSession(Long accountId, StartFlowSessionRequest request) {
@@ -107,5 +119,76 @@ public class FlowService {
                 .filter(s -> s.getAccountId().equals(accountId))
                 .map(FlowSessionResponse::from)
                 .orElseThrow(FlowSessionNotFound::new);
+    }
+
+    // ==================== Bookmark Methods ====================
+
+    @Transactional
+    public BookmarkResponse createBookmark(Long accountId, CreateBookmarkRequest request) {
+        UserLibrary userLibrary = userLibraryRepository.findById(request.getUserLibraryId())
+                .filter(ul -> ul.getAccountId().equals(accountId))
+                .orElseThrow(LibraryBookNotFound::new);
+
+        Bookmark bookmark = Bookmark.builder()
+                .userLibraryId(request.getUserLibraryId())
+                .pageNumber(request.getPageNumber())
+                .note(request.getNote())
+                .build();
+
+        bookmarkRepository.save(bookmark);
+        return BookmarkResponse.from(bookmark);
+    }
+
+    public List<BookmarkResponse> getBookmarks(Long accountId, Long userLibraryId) {
+        userLibraryRepository.findById(userLibraryId)
+                .filter(ul -> ul.getAccountId().equals(accountId))
+                .orElseThrow(LibraryBookNotFound::new);
+
+        return bookmarkRepository.findByUserLibraryIdOrderByPageNumberAsc(userLibraryId)
+                .stream()
+                .map(BookmarkResponse::from)
+                .toList();
+    }
+
+    @Transactional
+    public void deleteBookmark(Long accountId, Long bookmarkId) {
+        Bookmark bookmark = bookmarkRepository.findById(bookmarkId)
+                .orElseThrow(BookmarkNotFound::new);
+
+        userLibraryRepository.findById(bookmark.getUserLibraryId())
+                .filter(ul -> ul.getAccountId().equals(accountId))
+                .orElseThrow(LibraryBookNotFound::new);
+
+        bookmarkRepository.delete(bookmark);
+    }
+
+    // ==================== Session Result ====================
+
+    public FlowSessionResultResponse getSessionResult(Long accountId, Long sessionId) {
+        FlowSession session = flowSessionRepository.findById(sessionId)
+                .filter(s -> s.getAccountId().equals(accountId))
+                .orElseThrow(FlowSessionNotFound::new);
+
+        UserLibrary userLibrary = userLibraryRepository.findById(session.getUserLibraryId())
+                .orElseThrow(LibraryBookNotFound::new);
+
+        Book book = bookRepository.findById(userLibrary.getBookId()).orElse(null);
+
+        String bookTitle = book != null ? book.getTitle() : "알 수 없는 책";
+        String bookImageUrl = book != null ? book.getImageUrl() : null;
+        Integer totalPages = book != null ? book.getTotalPages() : null;
+
+        List<FlowMemoResponse> memos = flowMemoRepository.findByFlowSessionIdOrderByCreatedAtAsc(sessionId)
+                .stream()
+                .map(FlowMemoResponse::from)
+                .toList();
+
+        // 독서 스트릭 업데이트
+        if (session.isEnded()) {
+            userProfileRepository.findByAccountId(accountId)
+                    .ifPresent(profile -> profile.updateReadingStreak(session.getSessionDate()));
+        }
+
+        return FlowSessionResultResponse.of(session, bookTitle, bookImageUrl, totalPages, memos);
     }
 }

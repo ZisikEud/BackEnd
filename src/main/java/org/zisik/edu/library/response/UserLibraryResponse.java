@@ -14,9 +14,12 @@ public class UserLibraryResponse {
 
     private Long id;
     private Long bookId;
+    private String bookIsbn;
     private String bookTitle;
     private String bookAuthor;
     private String bookImageUrl;
+    private String bookCategory;
+    private String bookGenre;
     private Integer totalPages;
     private ReadingStatus status;
     private Integer currentPage;
@@ -26,6 +29,8 @@ public class UserLibraryResponse {
     private LocalDateTime startedAt;
     private LocalDateTime completedAt;
     private Integer rereadCount;
+    private String userMemo;
+    private Boolean isFavorite;
 
     public static UserLibraryResponse from(UserLibrary userLibrary, Book book) {
         Integer progress = 0;
@@ -36,9 +41,12 @@ public class UserLibraryResponse {
         return UserLibraryResponse.builder()
                 .id(userLibrary.getId())
                 .bookId(book.getId())
+                .bookIsbn(book.getIsbn())
                 .bookTitle(book.getTitle())
                 .bookAuthor(book.getAuthor())
                 .bookImageUrl(book.getImageUrl())
+                .bookCategory(book.getCategory())
+                .bookGenre(book.getGenre())
                 .totalPages(book.getTotalPages())
                 .status(userLibrary.getStatus())
                 .currentPage(userLibrary.getCurrentPage())
@@ -48,6 +56,8 @@ public class UserLibraryResponse {
                 .startedAt(userLibrary.getStartedAt())
                 .completedAt(userLibrary.getCompletedAt())
                 .rereadCount(userLibrary.getRereadCount())
+                .userMemo(userLibrary.getUserMemo())
+                .isFavorite(userLibrary.getIsFavorite())
                 .build();
     }
 }

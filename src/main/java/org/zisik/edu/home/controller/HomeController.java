@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.zisik.edu.config.auth.PrincipalDetails;
 import org.zisik.edu.home.response.LiteraryCardResponse;
 import org.zisik.edu.home.response.ProfileCardResponse;
+import org.zisik.edu.home.response.QuickActionResponse;
 import org.zisik.edu.home.response.ReadingCardResponse;
 import org.zisik.edu.home.service.HomeService;
 
@@ -33,5 +34,11 @@ public class HomeController {
     public ReadingCardResponse getReadingCard(
             @AuthenticationPrincipal PrincipalDetails principal) {
         return homeService.getReadingCard(principal.getAccount().getId());
+    }
+
+    @GetMapping("/quick-action")
+    public QuickActionResponse getQuickAction(
+            @AuthenticationPrincipal PrincipalDetails principal) {
+        return homeService.getQuickAction(principal.getAccount().getId());
     }
 }

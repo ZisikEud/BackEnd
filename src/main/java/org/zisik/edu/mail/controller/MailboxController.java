@@ -11,6 +11,7 @@ import org.zisik.edu.config.auth.PrincipalDetails;
 import org.zisik.edu.mail.request.SendFeedbackRequest;
 import org.zisik.edu.mail.response.FeedbackResponse;
 import org.zisik.edu.mail.response.MailResponse;
+import org.zisik.edu.mail.response.MailboxSummaryResponse;
 import org.zisik.edu.mail.service.MailService;
 
 @RestController
@@ -46,5 +47,32 @@ public class MailboxController {
             @AuthenticationPrincipal PrincipalDetails principal,
             @Valid @RequestBody SendFeedbackRequest request) {
         return mailService.sendFeedback(principal.getAccount().getId(), request);
+    }
+
+    @GetMapping("/summary")
+    public MailboxSummaryResponse getMailboxSummary(
+            @AuthenticationPrincipal PrincipalDetails principal) {
+        return mailService.getMailboxSummary(principal.getAccount().getId());
+    }
+
+    @GetMapping("/{id}")
+    public MailResponse getMail(
+            @AuthenticationPrincipal PrincipalDetails principal,
+            @PathVariable Long id) {
+        return mailService.getMail(principal.getAccount().getId(), id);
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteMail(
+            @AuthenticationPrincipal PrincipalDetails principal,
+            @PathVariable Long id) {
+        mailService.deleteMail(principal.getAccount().getId(), id);
+    }
+
+    @GetMapping("/unread-count")
+    public long getUnreadCount(
+            @AuthenticationPrincipal PrincipalDetails principal) {
+        return mailService.getUnreadCount(principal.getAccount().getId());
     }
 }

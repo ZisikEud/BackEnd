@@ -31,6 +31,10 @@ public class UserLibrary {
     private LocalDateTime completedAt;
     private Integer rereadCount;
 
+    @Lob
+    private String userMemo;            // 사용자 한줄 메모
+    private Boolean isFavorite;         // 즐겨찾기
+
     @Builder
     public UserLibrary(Long accountId, Long bookId, ReadingStatus status) {
         this.accountId = accountId;
@@ -38,6 +42,7 @@ public class UserLibrary {
         this.status = status;
         this.currentPage = 0;
         this.rereadCount = 0;
+        this.isFavorite = false;
         this.registeredAt = LocalDateTime.now();
     }
 
@@ -70,5 +75,17 @@ public class UserLibrary {
         this.status = ReadingStatus.READING;
         this.startedAt = LocalDateTime.now();
         this.completedAt = null;
+    }
+
+    public void updateUserMemo(String memo) {
+        this.userMemo = memo;
+    }
+
+    public void toggleFavorite() {
+        this.isFavorite = !Boolean.TRUE.equals(this.isFavorite);
+    }
+
+    public void setFavorite(boolean favorite) {
+        this.isFavorite = favorite;
     }
 }

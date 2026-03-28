@@ -14,10 +14,14 @@ import org.zisik.edu.library.domain.ReadingStatus;
 import org.zisik.edu.library.domain.UserLibrary;
 import org.zisik.edu.library.repository.UserLibraryRepository;
 import org.zisik.edu.library.request.AddBookToLibraryRequest;
+import org.zisik.edu.library.request.LibrarySearchRequest;
 import org.zisik.edu.library.request.UpdateLibraryBookRequest;
+import org.zisik.edu.library.response.LibraryStatsResponse;
 import org.zisik.edu.library.response.UserLibraryResponse;
 
+import java.util.Comparator;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -88,6 +92,12 @@ public class LibraryService {
         if (request.getUserRating() != null) {
             userLibrary.updateUserRating(request.getUserRating());
         }
+        if (request.getUserMemo() != null) {
+            userLibrary.updateUserMemo(request.getUserMemo());
+        }
+        if (request.getIsFavorite() != null) {
+            userLibrary.setFavorite(request.getIsFavorite());
+        }
 
         Book book = bookRepository.findById(userLibrary.getBookId())
                 .orElseThrow(BookNotFound::new);
@@ -125,6 +135,104 @@ public class LibraryService {
                             .orElseThrow(BookNotFound::new);
                     return UserLibraryResponse.from(ul, book);
                 })
+                .toList();
+    }
+
+    public List<UserLibraryResponse> searchLibrary(Long accountId, LibrarySearchRequest request) {
+        List<UserLibrary> libraries;
+
+        // 기본 필터링
+        if (request.getStatus() != null) {
+            libraries = userLibraryRepository.findByAccountIdAndStatus(accountId, request.getStatus());
+        } else if (Boolean.TRUE.equals(request.getIsFavorite())) {
+            libraries = userLibraryRepository.findFavorites(accountId);
+        } else {
+            libraries = userLibraryRepository.findByAccountId(accountId, Pageable.unpaged()).getContent();
+        }
+
+        // 책 정보 조회 및 필터링
+        List<UserLibraryResponse> results = libraries.stream()
+                .map(ul -> {
+                    Book book = bookRepository.findById(ul.getBookId()).orElse(null);
+                    if (book == null) return null;
+
+                    // 검색어 필터
+                    if (request.getQuery() != null && !request.getQuery().isBlank()) {
+                        String query = request.getQuery().toLowerCase();
+                        boolean matches = (book.getTitle() != null && book.getTitle().toLowerCase().contains(query))
+                                || (book.getAuthor() != null && book.getAuthor().toLowerCase().contains(query));
+                        if (!matches) return null;
+                    }
+
+                    // 카테고리 필터
+                    if (request.getCategory() != null && !request.getCategory().isBlank()) {
+                        if (book.getCategory() == null || !book.getCategory().equals(request.getCategory())) {
+                            return null;
+                        }
+                    }
+
+                    return UserLibraryResponse.from(ul, book);
+                })
+                .filter(r -> r != null)
+                .collect(Collectors.toList());
+
+        // 정렬
+        if (request.getSortBy() != null) {
+            Comparator<UserLibraryResponse> comparator = getComparator(request.getSortBy());
+            if ("desc".equalsIgnoreCase(request.getSortDirection())) {
+                comparator = comparator.reversed();
+            }
+            results.sort(comparator);
+        }
+
+        return results;
+    }
+
+    private Comparator<UserLibraryResponse> getComparator(String sortBy) {
+        return switch (sortBy.toLowerCase()) {
+            case "title" -> Comparator.comparing(UserLibraryResponse::getBookTitle,
+                    Comparator.nullsLast(String::compareToIgnoreCase));
+            case "author" -> Comparator.comparing(UserLibraryResponse::getBookAuthor,
+                    Comparator.nullsLast(String::compareToIgnoreCase));
+            case "progress" -> Comparator.comparing(UserLibraryResponse::getProgressPercent,
+                    Comparator.nullsLast(Integer::compareTo));
+            default -> Comparator.comparing(UserLibraryResponse::getRegisteredAt,
+                    Comparator.nullsLast(Comparator.reverseOrder()));
+        };
+    }
+
+    public LibraryStatsResponse getLibraryStats(Long accountId) {
+        Long total = userLibraryRepository.countByAccountId(accountId);
+        Long planToRead = userLibraryRepository.countByAccountIdAndStatus(accountId, ReadingStatus.PLAN_TO_READ);
+        Long reading = userLibraryRepository.countByAccountIdAndStatus(accountId, ReadingStatus.READING);
+        Long complete = userLibraryRepository.countByAccountIdAndStatus(accountId, ReadingStatus.COMPLETE);
+        Long dropped = userLibraryRepository.countByAccountIdAndStatus(accountId, ReadingStatus.DROPPED);
+        Long favorite = (long) userLibraryRepository.findFavorites(accountId).size();
+
+        return LibraryStatsResponse.of(total, planToRead, reading, complete, dropped, favorite);
+    }
+
+    @Transactional
+    public UserLibraryResponse toggleFavorite(Long accountId, Long libraryBookId) {
+        UserLibrary userLibrary = userLibraryRepository.findById(libraryBookId)
+                .filter(ul -> ul.getAccountId().equals(accountId))
+                .orElseThrow(LibraryBookNotFound::new);
+
+        userLibrary.toggleFavorite();
+
+        Book book = bookRepository.findById(userLibrary.getBookId())
+                .orElseThrow(BookNotFound::new);
+
+        return UserLibraryResponse.from(userLibrary, book);
+    }
+
+    public List<String> getAllCategories(Long accountId) {
+        return userLibraryRepository.findByAccountId(accountId, Pageable.unpaged()).getContent().stream()
+                .map(ul -> bookRepository.findById(ul.getBookId()).orElse(null))
+                .filter(book -> book != null && book.getCategory() != null)
+                .map(Book::getCategory)
+                .distinct()
+                .sorted()
                 .toList();
     }
 }

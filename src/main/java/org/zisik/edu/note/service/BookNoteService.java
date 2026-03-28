@@ -3,17 +3,22 @@ package org.zisik.edu.note.service;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.zisik.edu.book.domain.Book;
+import org.zisik.edu.book.repositroy.BookRepository;
+import org.zisik.edu.exception.BookNotFound;
 import org.zisik.edu.exception.BookNoteNotFound;
 import org.zisik.edu.exception.LibraryBookNotFound;
 import org.zisik.edu.flow.domain.FlowSession;
 import org.zisik.edu.flow.repository.FlowMemoRepository;
 import org.zisik.edu.flow.repository.FlowSessionRepository;
 import org.zisik.edu.flow.response.FlowMemoResponse;
+import org.zisik.edu.library.domain.UserLibrary;
 import org.zisik.edu.library.repository.UserLibraryRepository;
 import org.zisik.edu.note.domain.BookNote;
 import org.zisik.edu.note.repository.BookNoteRepository;
 import org.zisik.edu.note.request.CreateBookNoteRequest;
 import org.zisik.edu.note.request.UpdateBookNoteRequest;
+import org.zisik.edu.note.response.BookNoteDetailResponse;
 import org.zisik.edu.note.response.BookNoteResponse;
 
 import java.util.List;
@@ -27,6 +32,7 @@ public class BookNoteService {
     private final UserLibraryRepository userLibraryRepository;
     private final FlowSessionRepository flowSessionRepository;
     private final FlowMemoRepository flowMemoRepository;
+    private final BookRepository bookRepository;
 
     public BookNoteResponse getBookNote(Long accountId, Long userLibraryId) {
         // 서재 책 접근 권한 확인
@@ -98,5 +104,51 @@ public class BookNoteService {
                 .flatMap(session -> flowMemoRepository.findByFlowSessionId(session.getId()).stream())
                 .map(FlowMemoResponse::from)
                 .toList();
+    }
+
+    public BookNoteDetailResponse getBookNoteDetail(Long accountId, Long userLibraryId) {
+        UserLibrary userLibrary = userLibraryRepository.findById(userLibraryId)
+                .filter(ul -> ul.getAccountId().equals(accountId))
+                .orElseThrow(LibraryBookNotFound::new);
+
+        Book book = bookRepository.findById(userLibrary.getBookId())
+                .orElseThrow(BookNotFound::new);
+
+        BookNote note = bookNoteRepository.findByUserLibraryId(userLibraryId).orElse(null);
+
+        List<FlowMemoResponse> flowMemos = getFlowMemosForLibraryBook(accountId, userLibraryId);
+
+        return BookNoteDetailResponse.of(note, userLibrary, book, flowMemos);
+    }
+
+    @Transactional
+    public BookNoteDetailResponse createOrUpdateBookNoteDetail(Long accountId, Long userLibraryId, CreateBookNoteRequest request) {
+        UserLibrary userLibrary = userLibraryRepository.findById(userLibraryId)
+                .filter(ul -> ul.getAccountId().equals(accountId))
+                .orElseThrow(LibraryBookNotFound::new);
+
+        Book book = bookRepository.findById(userLibrary.getBookId())
+                .orElseThrow(BookNotFound::new);
+
+        BookNote note = bookNoteRepository.findByUserLibraryId(userLibraryId)
+                .map(existingNote -> {
+                    existingNote.updateContent(request.getContent());
+                    if (request.getNoteType() != null) {
+                        existingNote.updateNoteType(request.getNoteType());
+                    }
+                    return existingNote;
+                })
+                .orElseGet(() -> {
+                    BookNote newNote = BookNote.builder()
+                            .userLibraryId(userLibraryId)
+                            .noteType(request.getNoteType())
+                            .content(request.getContent())
+                            .build();
+                    return bookNoteRepository.save(newNote);
+                });
+
+        List<FlowMemoResponse> flowMemos = getFlowMemosForLibraryBook(accountId, userLibraryId);
+
+        return BookNoteDetailResponse.of(note, userLibrary, book, flowMemos);
     }
 }

@@ -18,4 +18,8 @@ public class UpdateLibraryBookRequest {
     @Min(value = 1, message = "Rating must be at least 1")
     @Max(value = 5, message = "Rating must be at most 5")
     private Integer userRating;
+
+    private String userMemo;
+
+    private Boolean isFavorite;
 }

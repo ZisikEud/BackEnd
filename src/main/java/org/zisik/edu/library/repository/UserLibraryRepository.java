@@ -33,4 +33,15 @@ public interface UserLibraryRepository extends JpaRepository<UserLibrary, Long> 
            "WHERE ul.accountId = :accountId AND YEAR(ul.completedAt) = :year AND ul.status = 'COMPLETE' " +
            "GROUP BY MONTH(ul.completedAt)")
     List<Object[]> getMonthlyCompletedBooks(@Param("accountId") Long accountId, @Param("year") int year);
+
+    @Query("SELECT ul FROM UserLibrary ul WHERE ul.accountId = :accountId AND ul.isFavorite = true")
+    List<UserLibrary> findFavorites(@Param("accountId") Long accountId);
+
+    Page<UserLibrary> findByAccountIdAndIsFavorite(Long accountId, Boolean isFavorite, Pageable pageable);
+
+    @Query("SELECT COUNT(ul) FROM UserLibrary ul WHERE ul.accountId = :accountId")
+    Long countByAccountId(@Param("accountId") Long accountId);
+
+    @Query("SELECT COUNT(ul) FROM UserLibrary ul WHERE ul.accountId = :accountId AND ul.status = :status")
+    Long countByAccountIdAndStatus(@Param("accountId") Long accountId, @Param("status") ReadingStatus status);
 }

@@ -49,7 +49,7 @@ public class BookService {
      * 로컬 DB에서 ISBN으로 책 조회
      */
     public Book getBookByIsbn(String isbn) {
-        return bookRepository.findByIsbn(isbn)
+        return bookRepository.findFirstByIsbn(isbn)
                 .orElseThrow(BookNotFound::new);
     }
 

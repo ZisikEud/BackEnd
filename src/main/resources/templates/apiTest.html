@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DOKHU API 테스트</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container { max-width: 1400px; margin: 0 auto; }
+        h1 { color: #333; border-bottom: 3px solid #4CAF50; padding-bottom: 10px; }
+        h2 { color: #4CAF50; margin-top: 30px; cursor: pointer; }
+        h2:hover { color: #45a049; }
+        .section {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .api-group { margin-bottom: 15px; padding: 15px; background: #f9f9f9; border-radius: 5px; }
+        .api-title {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .method {
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            color: white;
+        }
+        .method.get { background: #61affe; }
+        .method.post { background: #49cc90; }
+        .method.patch { background: #fca130; }
+        .method.delete { background: #f93e3e; }
+        .endpoint { color: #666; font-family: monospace; }
+        input, textarea, select {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            margin: 5px 5px 5px 0;
+            font-size: 14px;
+        }
+        input[type="text"], input[type="number"] { width: 200px; }
+        textarea { width: 100%; height: 100px; font-family: monospace; }
+        button {
+            padding: 8px 16px;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        button:hover { background: #45a049; }
+        button.secondary { background: #2196F3; }
+        button.secondary:hover { background: #1976D2; }
+        .response {
+            margin-top: 10px;
+            padding: 10px;
+            background: #263238;
+            color: #aed581;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 13px;
+            white-space: pre-wrap;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .response.error { color: #ff6b6b; }
+        .tabs {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .tab {
+            padding: 10px 20px;
+            background: #ddd;
+            border: none;
+            border-radius: 4px 4px 0 0;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .tab.active { background: #4CAF50; color: white; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .inline-inputs { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+        label { font-size: 13px; color: #666; }
+        .collapsible { display: none; }
+        .collapsible.show { display: block; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>DOKHU API 테스트</h1>
+
+        <!-- 로그인 섹션 -->
+        <div class="section" id="loginSection">
+            <h2>로그인</h2>
+            <div id="loginStatus" style="margin-bottom: 15px; padding: 10px; border-radius: 5px; background: #fff3cd; color: #856404;">
+                로그인 상태를 확인 중...
+            </div>
+
+            <div class="api-group">
+                <div class="api-title">로컬 계정 로그인</div>
+                <div class="inline-inputs">
+                    <input type="text" id="loginAccountId" placeholder="아이디 (accountId)">
+                    <input type="password" id="loginPassword" placeholder="비밀번호">
+                    <button onclick="doLogin()">로그인</button>
+                    <button class="secondary" onclick="doLogout()">로그아웃</button>
+                </div>
+                <div id="loginResult" class="response"></div>
+            </div>
+
+            <div class="api-group">
+                <div class="api-title">OAuth2 로그인</div>
+                <div class="inline-inputs">
+                    <a href="/oauth2/authorization/google" style="padding: 8px 16px; background: #db4437; color: white; text-decoration: none; border-radius: 4px; display: inline-block;">Google 로그인</a>
+                    <a href="/oauth2/authorization/naver" style="padding: 8px 16px; background: #03c75a; color: white; text-decoration: none; border-radius: 4px; display: inline-block;">Naver 로그인</a>
+                </div>
+            </div>
+
+            <div class="api-group">
+                <div class="api-title">회원가입 (테스트용)</div>
+                <div class="inline-inputs">
+                    <input type="text" id="signupAccountId" placeholder="아이디">
+                    <input type="password" id="signupPassword" placeholder="비밀번호">
+                    <input type="text" id="signupEmail" placeholder="이메일">
+                    <input type="text" id="signupUsername" placeholder="이름">
+                    <button onclick="doSignup()">회원가입</button>
+                </div>
+                <div id="signupResult" class="response"></div>
+            </div>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" onclick="showTab('book')">1. 책 (로컬)</button>
+            <button class="tab" onclick="showTab('aladin')">2. 알라딘</button>
+            <button class="tab" onclick="showTab('library')">3. 서재</button>
+            <button class="tab" onclick="showTab('flow')">4. 집중모드</button>
+            <button class="tab" onclick="showTab('note')">5. 독서노트</button>
+            <button class="tab" onclick="showTab('statistics')">6. 통계</button>
+            <button class="tab" onclick="showTab('home')">7. 홈</button>
+            <button class="tab" onclick="showTab('mail')">8. 우편함</button>
+            <button class="tab" onclick="showTab('profile')">9. 프로필</button>
+        </div>
+
+        <!-- 1. 책 API (로컬 DB) -->
+        <div id="book" class="tab-content active">
+            <div class="section">
+                <h2>1. 책 API (로컬 DB)</h2>
+
+                <div class="api-group">
+                    <div class="api-title">
+                        <span class="method get">GET</span>
+                        <span class="endpoint">/api/books/search</span>
+                        - 로컬 DB 책 검색
+                    </div>
+                    <div class="inline-inputs">
+                        <input type="text" id="bookSearchQuery" placeholder="검색어">
+                        <input type="number" id="bookSearchPage" placeholder="page" value="1">
+                        <input type="number" id="bookSearchSize" placeholder="size" value="10">
+                        <button onclick="searchBooks()">검색</button>
+                    </div>
+                    <div id="bookSearchResult" class="response"></div>
+                </div>
+
+                <div class="api-group">
+                    <div class="api-title">
+                        <span class="method get">GET</span>
+                        <span class="endpoint">/api/books/isbn/{isbn}</span>
+                        - ISBN으로 책 조회
+                    </div>
+                    <div class="inline-inputs">
+                        <input type="text" id="bookIsbn" placeholder="ISBN">
+                        <button onclick="getBookByIsbn()">조회</button>
+                    </div>
+                    <div id="bookIsbnResult" class="response"></div>
+                </div>
+
+                <div class="api-group">
+                    <div class="api-title">
+                        <span class="method get">GET</span>
+                        <span class="endpoint">/api/books/{id}</span>
+                        - ID로 책 조회
+                    </div>
+                    <div class="inline-inputs">
+                        <input type="number" id="bookId" placeholder="Book ID">
+                        <button onclick="getBookById()">조회</button>
+                    </div>
+                    <div id="bookIdResult" class="response"></div>
+                </div>
+
+                <div class="api-group">
+                    <div class="api-title">
+                        <span class="method post">POST</span>
+                        <span class="endpoint">/api/books/manual</span>
+                        - 직접 책 등록
+                    </div>
+                    <textarea id="manualBookData">{
+  "title": "테스트 책",
+  "author": "테스트 저자",
+  "isbn": "1234567890123",
+  "category": "소설",
+  "genre": "판타지",
+  "publisher": "테스트 출판사",
+  "totalPages": 300
+}</textarea>
+                    <button onclick="createManualBook()">등록</button>
+                    <div id="manualBookResult" class="response"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. 알라딘 API -->
+        <div id="aladin" class="tab-content">
+            <div class="section">
+                <h2>2. 알라딘 API</h2>
+
+                <div class="api-group">
+                    <div class="api-title">
+                        <span class="method get">GET</span>
+                        <span class="endpoint">/api/books/aladin/search</span>
+                        - 알라딘 책 검색 (조회만)
+                    </div>
+                    <div class="inline-inputs">
+                        <input type="text" id="aladinSearchQuery" placeholder="검색어">
+                        <input type="number" id="aladinSearchPage" placeholder="page" value="1">
+                        <input type="number" id="aladinSearchSize" placeholder="size" value="10">
+                        <button onclick="searchAladin()">검색</button>
+                    </div>
+                    <div id="aladinSearchResult" class="response"></div>
+                </div>
+
+                <div class="api-group">
+                    <div class="api-title">
+                        <span class="method get">GET</span>
+                        <span class="endpoint">/api/books/aladin/isbn/{isbn}</span>
+                        - 알라딘 ISBN 조회 (조회만)
+                    </div>
+                    <div class="inline-inputs">
+                        <input type="text" id="aladinIsbn" placeholder="ISBN">
+                        <button onclick="getAladinByIsbn()">조회</button>
+                    </div>
+                    <div id="aladinIsbnResult" class="response"></div>
+                </div>
+
+                <div class="api-group">
+                    <div class="api-title">
+                        <span class="method post">POST</span>
+                        <span class="endpoint">/api/books/aladin/import/isbn/{isbn}</span>
+                        - ISBN으로 책 가져와 저장
+                    </div>
+                    <div class="inline-inputs">
+                        <input type="text" id="importIsbn" placeholder="ISBN">
+                        <button onclick="importByIsbn()">가져오기</button>
+                    </div>
+                    <div id="importIsbnResult" class="response"></div>
+                </div>
+
+                <div class="api-group">
+                    <div class="api-title">
+                        <span class="method post">POST</span>
+                        <span class="endpoint">/api/books/aladin/import/item/{itemId}</span>
+                        - ItemId로 책 가져와 저장
+                    </div>
+                    <div class="inline-inputs">
+                        <input type="text" id="importItemId" placeholder="Item ID">
+                        <button onclick="importByItemId()">가져오기</button>
+                    </div>
+                    <div id="importItemIdResult" class="response"></div>
+                </div>
+
+                <div class="api-group">
+                    <div class="api-title">
+                        <span class="method post">POST</span>
+                        <span class="endpoint">/api/books/aladin/import/search</span>
+                        - 검색 결과 일괄 저장
+                    </div>
+                    <div class="inline-inputs">
+                        <input type="text" id="importSearchQuery" placeholder="검색어">
+                        <input type="number" id="importSearchPage" placeholder="page" value="1">
+                        <input type="number" id="importSearchSize" placeholder="size" value="5">
+                        <button onclick="importFromSearch()">일괄 가져오기</button>
+                    </div>
+                    <div id="importSearchResult" class="response"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. 서재 API -->
+        <div id="library" class="tab-content">
+            <div class="section">
+                <h2>3. 서재 API</h2>
+
+                <div class="api-group">
+                    <div class="api-title">
+                        <span class="method post">POST</span>
+                        <span class="endpoint">/api/library/books</span>
+                        - 서재에 책 추가
+                    </div>
+                    <div class="inline-inputs">
+                        <input type="number" id="addLibraryBookId" placeholder="Book ID">
+                        <select id="addLibraryStatus">
+                            <option value="PLAN_TO_READ">PLAN_TO_READ</option>
+                            <option value="READING">READING</option>
+                            <option value="COMPLETE">COMPLETE</option>
+                        </select>
+                        <button onclick="addToLibrary()">추가</button>
+                    </div>
+                    <div id="addLibraryResult" class="response"></div>
+                </div>
+
+                <div class="api-group">
+                    <div class="api-title">
+                        <span class="method get">GET</span>
+                        <span class="endpoint">/api/library/books</span>
+                        - 서재 목록 조회
+                    </div>
+                    <div class="inline-inputs">
+                        <select id="libraryStatus">
+                            <option value="">전체</option>
+                            <option value="PLAN_TO_READ">PLAN_TO_READ</option>
+                            <option value="READING">READING</option>
+                            <option value="COMPLETE">COMPLETE</option>
+                        </select>
+                        <input type="number" id="libraryPage" placeholder="page" value="1">
+                        <input type="number" id="librarySize" placeholder="size" value="10">
+                        <button onclick="getLibraryBooks()">조회</button>
+                    </div>
+                    <div id="libraryBooksResult" class="response"></div>
+                </div>
+
+                <div class="api-group">
+                    <div class="api-title">
+                        <span class="method get">GET</span>
+                        <span class="endpoint">/api/library/books/{id}</span>
+                        - 서재 책 상세 조회
+                    </div>
+                    <div class="inline-inputs">
+                        <input type="number" id="libraryBookId" placeholder="Library Book ID">
+                        <button onclick="getLibraryBook()">조회</button>
+                    </div>
+                    <div id="libraryBookResult" class="response"></div>
+                </div>
+
+                <div class="api-group">
+                    <div class="api-title">
+                        <span class="method patch">PATCH</span>
+                        <span class="endpoint">/api/library/books/{id}</span>
+                        - 서재 책 수정
+                    </div>
+                    <div class="inline-inputs">
+                        <input type="number" id="updateLibraryId" placeholder="Library Book ID">
+                        <select id="updateLibraryStatus">
+                            <option value="">상태 선택</option>
+                            <option value="PLAN_TO_READ">PLAN_TO_READ</option>
+                            <option value="READING">READING</option>
+                            <option value="COMPLETE">COMPLETE</option>
+                        </select>
+                        <input type="number" id="updateCurrentPage" placeholder="현재 페이지">
+                        <input type="number" id="updateRating" placeholder="별점 (1-5)">
+                        <button onclick="updateLibraryBook()">수정</button>
+                    </div>
+                    <div id="updateLibraryResult" class="response"></div>
+                </div>
+
+                <div class="api-group">
+                    <div class="api-title">
+                        <span class="method delete">DELETE</span>
+                        <span class="endpoint">/api/library/books/{id}</span>
+                        - 서재에서 제거
+                    </div>
+                    <div class="inline-inputs">
+                        <input type="number" id="deleteLibraryId" placeholder="Library Book ID">
+                        <button onclick="deleteLibraryBook()">삭제</button>
+                    </div>
+                    <div id="deleteLibraryResult" class="response"></div>
+                </div>
+
+                <div class="api-group">
+                    <div class="api-title">
+                        <span class="method post">POST</span>
+                        <span class="endpoint">/api/library/books/{id}/reread</span>
+                        - 재독 시작
+                    </div>
+                    <div class="inline-inputs">
+                        <input type="number" id="rereadLibraryId" placeholder="Library Book ID">
+                        <button onclick="startReread()">재독 시작</button>
+                    </div>
+                    <div id="rereadResult" class="response"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. 집중 모드 API -->
+        <div id="flow" class="tab-content">
+            <div class="section">
+                <h2>4. 집중 모드 API</h2>
+
+                <div class="api-group">
+                    <div class="api-title">
+                        <span class="method post">POST</span>
+                        <span class="endpoint">/api/flow/sessions/start</span>
+                        - 세션 시작
+                    </div>
+                    <div class="inline-inputs">
+                        <input type="number" id="flowLibraryId" placeholder="Library Book ID">
+                        <input type="number" id="flowStartPage" placeholder="시작 페이지">
+                        <input type="text" id="flowVideoUrl" placeholder="영상 URL (선택)">
+                        <button onclick="startFlowSession()">시작</button>
+                    </div>
+                    <div id="startFlowResult" class="response"></div>
+                </div>
+
+                <div class="api-group">
+                    <div class="api-title">
+                        <span class="method get">GET</span>
+                        <span class="endpoint">/api/flow/sessions/active</span>
+                        - 활성 세션 조회
+                    </div>
+                    <button onclick="getActiveSession()">조회</button>
+                    <div id="activeSessionResult" class="response"></div>
+                </div>
+
+                <div class="api-group">
+                    <div class="api-title">
+                        <span class="method post">POST</span>
+                        <span class="endpoint">/api/flow/sessions/{id}/end</span>
+                        - 세션 종료
+                    </div>
+                    <div class="inline-inputs">
+                        <input type="number" id="endSessionId" placeholder="Session ID">
+                        <input type="number" id="endPage" placeholder="종료 페이지">
+                        <button onclick="endFlowSession()">종료</button>
+                    </div>
+                    <div id="endFlowResult" class="response"></div>
+                </div>
+
+                <div class="api-group">
+                    <div class="api-title">
+                        <span class="method post">POST</span>
+                        <span class="endpoint">/api/flow/sessions/{id}/memos</span>
+                        - 메모 작성
+                    </div>
+                    <div class="inline-inputs">
+                        <input type="number" id="memoSessionId" placeholder="Session ID">
+                        <input type="text" id="memoContent" placeholder="메모 내용">
+                        <input type="number" id="memoPage" placeholder="페이지">
+                        <button onclick="createFlowMemo()">작성</button>
+                    </div>
+                    <div id="createMemoResult" class="response"></div>
+                </div>
+
+                <div class="api-group">
+                    <div class="api-title">
+                        <span class="method get">GET</span>
+                        <span class="endpoint">/api/flow/sessions/{id}/memos</span>
+                        - 메모 목록 조회
+                    </div>
+                    <div class="inline-inputs">
+                        <input type="number" id="getMemosSessionId" placeholder="Session ID">
+                        <button onclick="getFlowMemos()">조회</button>
+                    </div>
+                    <div id="getMemosResult" class="response"></div>
+                </div>
+
+                <div class="api-group">
+                    <div class="api-title">
+                        <span class="method get">GET</span>
+                        <span class="endpoint">/api/flow/sessions/{id}</span>
+                        - 세션 상세 조회
+                    </div>
+                    <div class="inline-inputs">
+                        <input type="number" id="getSessionId" placeholder="Session ID">
+                        <button onclick="getFlowSession()">조회</button>
+                    </div>
+                    <div id="getSessionResult" class="response"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. 독서 노트 API -->
+        <div id="note" class="tab-content">
+            <div class="section">
+                <h2>5. 독서 노트 API</h2>
+
+                <div class="api-group">
+                    <div class="api-title">
+                        <span class="method get">GET</span>
+                        <span class="endpoint">/api/library/books/{id}/note</span>
+                        - 독서 노트 조회
+                    </div>
+                    <div class="inline-inputs">
+                        <input type="number" id="getNoteLibraryId" placeholder="Library Book ID">
+                        <button onclick="getBookNote()">조회</button>
+                    </div>
+                    <div id="getNoteResult" class="response"></div>
+                </div>
+
+                <div class="api-group">
+                    <div class="api-title">
+                        <span class="method post">POST</span>
+                        <span class="endpoint">/api/library/books/{id}/note</span>
+                        - 독서 노트 생성
+                    </div>
+                    <div class="inline-inputs">
+                        <input type="number" id="createNoteLibraryId" placeholder="Library Book ID">
+                        <select id="createNoteType">
+                            <option value="FREE">FREE</option>
+                            <option value="TEMPLATE">TEMPLATE</option>
+                        </select>
+                    </div>
+                    <textarea id="createNoteContent" placeholder="노트 내용"></textarea>
+                    <button onclick="createBookNote()">생성</button>
+                    <div id="createNoteResult" class="response"></div>
+                </div>
+
+                <div class="api-group">
+                    <div class="api-title">
+                        <span class="method patch">PATCH</span>
+                        <span class="endpoint">/api/library/books/{id}/note</span>
+                        - 독서 노트 수정
+                    </div>
+                    <div class="inline-inputs">
+                        <input type="number" id="updateNoteLibraryId" placeholder="Library Book ID">
+                        <select id="updateNoteType">
+                            <option value="">타입 선택</option>
+                            <option value="FREE">FREE</option>
+                            <option value="TEMPLATE">TEMPLATE</option>
+                        </select>
+                    </div>
+                    <textarea id="updateNoteContent" placeholder="수정할 노트 내용"></textarea>
+                    <button onclick="updateBookNote()">수정</button>
+                    <div id="updateNoteResult" class="response"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 6. 통계 API -->
+        <div id="statistics" class="tab-content">
+            <div class="section">
+                <h2>6. 통계 API</h2>
+
+                <div class="api-group">
+                    <div class="api-title">
+                        <span class="method get">GET</span>
+                        <span class="endpoint">/api/statistics/summary</span>
+                        - 통계 요약
+                    </div>
+                    <button onclick="getStatsSummary()">조회</button>
+                    <div id="statsSummaryResult" class="response"></div>
+                </div>
+
+                <div class="api-group">
+                    <div class="api-title">
+                        <span class="method get">GET</span>
+                        <span class="endpoint">/api/statistics/monthly</span>
+                        - 월별 통계
+                    </div>
+                    <div class="inline-inputs">
+                        <input type="number" id="monthlyYear" placeholder="년도" value="2024">
+                        <button onclick="getMonthlyStats()">조회</button>
+                    </div>
+                    <div id="monthlyStatsResult" class="response"></div>
+                </div>
+
+                <div class="api-group">
+                    <div class="api-title">
+                        <span class="method get">GET</span>
+                        <span class="endpoint">/api/statistics/calendar</span>
+                        - 독서 캘린더
+                    </div>
+                    <div class="inline-inputs">
+                        <input type="number" id="calendarYear" placeholder="년도" value="2024">
+                        <input type="number" id="calendarMonth" placeholder="월" value="1">
+                        <button onclick="getCalendar()">조회</button>
+                    </div>
+                    <div id="calendarResult" class="response"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 7. 홈 API -->
+        <div id="home" class="tab-content">
+            <div class="section">
+                <h2>7. 홈 화면 API</h2>
+
+                <div class="api-group">
+                    <div class="api-title">
+                        <span class="method get">GET</span>
+                        <span class="endpoint">/api/home/profile-card</span>
+                        - 프로필 카드
+                    </div>
+                    <button onclick="getProfileCard()">조회</button>
+                    <div id="profileCardResult" class="response"></div>
+                </div>
+
+                <div class="api-group">
+                    <div class="api-title">
+                        <span class="method get">GET</span>
+                        <span class="endpoint">/api/home/literary-card</span>
+                        - 오늘의 문학 카드
+                    </div>
+                    <button onclick="getLiteraryCard()">조회</button>
+                    <div id="literaryCardResult" class="response"></div>
+                </div>
+
+                <div class="api-group">
+                    <div class="api-title">
+                        <span class="method get">GET</span>
+                        <span class="endpoint">/api/home/reading-card</span>
+                        - 현재 읽는 책 카드
+                    </div>
+                    <button onclick="getReadingCard()">조회</button>
+                    <div id="readingCardResult" class="response"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 8. 우편함 API -->
+        <div id="mail" class="tab-content">
+            <div class="section">
+                <h2>8. 우편함 API</h2>
+
+                <div class="api-group">
+                    <div class="api-title">
+                        <span class="method get">GET</span>
+                        <span class="endpoint">/api/mailbox/notices</span>
+                        - 공지 목록
+                    </div>
+                    <div class="inline-inputs">
+                        <input type="number" id="noticesPage" placeholder="page" value="0">
+                        <input type="number" id="noticesSize" placeholder="size" value="10">
+                        <button onclick="getNotices()">조회</button>
+                    </div>
+                    <div id="noticesResult" class="response"></div>
+                </div>
+
+                <div class="api-group">
+                    <div class="api-title">
+                        <span class="method get">GET</span>
+                        <span class="endpoint">/api/mailbox/mail</span>
+                        - 개인 우편 목록
+                    </div>
+                    <div class="inline-inputs">
+                        <input type="number" id="mailPage" placeholder="page" value="0">
+                        <input type="number" id="mailSize" placeholder="size" value="10">
+                        <button onclick="getPersonalMail()">조회</button>
+                    </div>
+                    <div id="mailResult" class="response"></div>
+                </div>
+
+                <div class="api-group">
+                    <div class="api-title">
+                        <span class="method patch">PATCH</span>
+                        <span class="endpoint">/api/mailbox/{id}/read</span>
+                        - 읽음 처리
+                    </div>
+                    <div class="inline-inputs">
+                        <input type="number" id="readMailId" placeholder="Mail ID">
+                        <button onclick="markAsRead()">읽음 처리</button>
+                    </div>
+                    <div id="readMailResult" class="response"></div>
+                </div>
+
+                <div class="api-group">
+                    <div class="api-title">
+                        <span class="method post">POST</span>
+                        <span class="endpoint">/api/mailbox/feedback</span>
+                        - 피드백 보내기
+                    </div>
+                    <div class="inline-inputs">
+                        <input type="text" id="feedbackSubject" placeholder="제목">
+                    </div>
+                    <textarea id="feedbackContent" placeholder="피드백 내용"></textarea>
+                    <button onclick="sendFeedback()">전송</button>
+                    <div id="feedbackResult" class="response"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 9. 프로필 API -->
+        <div id="profile" class="tab-content">
+            <div class="section">
+                <h2>9. 프로필 API</h2>
+
+                <div class="api-group">
+                    <div class="api-title">
+                        <span class="method get">GET</span>
+                        <span class="endpoint">/api/profile</span>
+                        - 프로필 조회
+                    </div>
+                    <button onclick="getProfile()">조회</button>
+                    <div id="profileResult" class="response"></div>
+                </div>
+
+                <div class="api-group">
+                    <div class="api-title">
+                        <span class="method patch">PATCH</span>
+                        <span class="endpoint">/api/profile</span>
+                        - 프로필 수정
+                    </div>
+                    <div class="inline-inputs">
+                        <input type="text" id="profileNickname" placeholder="닉네임">
+                        <input type="text" id="profileBio" placeholder="소개">
+                        <input type="text" id="profileImage" placeholder="프로필 이미지 URL">
+                        <button onclick="updateProfile()">수정</button>
+                    </div>
+                    <div id="updateProfileResult" class="response"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '/api';
+
+        // 페이지 로드시 로그인 상태 확인
+        document.addEventListener('DOMContentLoaded', checkLoginStatus);
+
+        async function checkLoginStatus() {
+            const statusEl = document.getElementById('loginStatus');
+            try {
+                const response = await fetch('/api/profile', { credentials: 'include' });
+                if (response.ok) {
+                    const data = await response.json();
+                    statusEl.style.background = '#d4edda';
+                    statusEl.style.color = '#155724';
+                    statusEl.innerHTML = `✅ 로그인됨: <strong>${data.nickname || data.username || data.email || 'User'}</strong> (ID: ${data.id})`;
+                } else {
+                    statusEl.style.background = '#f8d7da';
+                    statusEl.style.color = '#721c24';
+                    statusEl.textContent = '❌ 로그인되지 않음 - 일부 API는 로그인이 필요합니다.';
+                }
+            } catch (err) {
+                statusEl.style.background = '#f8d7da';
+                statusEl.style.color = '#721c24';
+                statusEl.textContent = '❌ 로그인 상태 확인 실패';
+            }
+        }
+
+        async function doLogin() {
+            const accountId = document.getElementById('loginAccountId').value;
+            const password = document.getElementById('loginPassword').value;
+            const resultEl = document.getElementById('loginResult');
+
+            if (!accountId || !password) {
+                resultEl.classList.add('error');
+                resultEl.textContent = '아이디와 비밀번호를 입력하세요.';
+                return;
+            }
+
+            resultEl.textContent = 'Loading...';
+            resultEl.classList.remove('error');
+
+            try {
+                // REST API 방식으로 로그인 (세션 쿠키가 제대로 설정됨)
+                const response = await fetch('/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ accountId, password }),
+                    credentials: 'include'
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    resultEl.textContent = '로그인 성공: ' + JSON.stringify(data, null, 2);
+                    checkLoginStatus();
+                } else {
+                    resultEl.classList.add('error');
+                    resultEl.textContent = `로그인 실패: ${data.message || response.status}`;
+                }
+            } catch (err) {
+                resultEl.classList.add('error');
+                resultEl.textContent = 'Error: ' + err.message;
+            }
+        }
+
+        async function doLogout() {
+            const resultEl = document.getElementById('loginResult');
+            try {
+                await fetch('/logout', { method: 'POST', credentials: 'include' });
+                resultEl.textContent = '로그아웃 완료';
+                checkLoginStatus();
+            } catch (err) {
+                checkLoginStatus();
+            }
+        }
+
+        async function doSignup() {
+            const accountId = document.getElementById('signupAccountId').value;
+            const password = document.getElementById('signupPassword').value;
+            const email = document.getElementById('signupEmail').value;
+            const username = document.getElementById('signupUsername').value;
+            const resultEl = document.getElementById('signupResult');
+
+            if (!accountId || !password) {
+                resultEl.classList.add('error');
+                resultEl.textContent = '아이디와 비밀번호는 필수입니다.';
+                return;
+            }
+
+            resultEl.textContent = 'Loading...';
+            resultEl.classList.remove('error');
+
+            try {
+                const response = await fetch('/auth/signup', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ accountId, password, email, username }),
+                    credentials: 'include'
+                });
+
+                const text = await response.text();
+                let result;
+                try {
+                    result = JSON.parse(text);
+                    result = JSON.stringify(result, null, 2);
+                } catch {
+                    result = text || '(No Content)';
+                }
+
+                if (!response.ok) {
+                    resultEl.classList.add('error');
+                }
+                resultEl.textContent = result;
+            } catch (err) {
+                resultEl.classList.add('error');
+                resultEl.textContent = 'Error: ' + err.message;
+            }
+        }
+
+        function showTab(tabId) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            document.querySelector(`[onclick="showTab('${tabId}')"]`).classList.add('active');
+            document.getElementById(tabId).classList.add('active');
+        }
+
+        async function apiCall(method, url, data = null, resultId) {
+            const resultEl = document.getElementById(resultId);
+            resultEl.classList.remove('error');
+            resultEl.textContent = 'Loading...';
+
+            try {
+                const options = {
+                    method,
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include'
+                };
+                if (data) options.body = JSON.stringify(data);
+
+                const response = await fetch(API_BASE + url, options);
+                const text = await response.text();
+
+                let result;
+                try {
+                    result = JSON.parse(text);
+                    result = JSON.stringify(result, null, 2);
+                } catch {
+                    result = text || '(No Content)';
+                }
+
+                if (!response.ok) {
+                    resultEl.classList.add('error');
+                    result = `HTTP ${response.status}\n${result}`;
+                }
+                resultEl.textContent = result;
+            } catch (err) {
+                resultEl.classList.add('error');
+                resultEl.textContent = 'Error: ' + err.message;
+            }
+        }
+
+        // 1. 책 API (로컬)
+        function searchBooks() {
+            const query = document.getElementById('bookSearchQuery').value;
+            const page = document.getElementById('bookSearchPage').value;
+            const size = document.getElementById('bookSearchSize').value;
+            apiCall('GET', `/books/search?query=${encodeURIComponent(query)}&page=${page}&size=${size}`, null, 'bookSearchResult');
+        }
+
+        function getBookByIsbn() {
+            const isbn = document.getElementById('bookIsbn').value;
+            apiCall('GET', `/books/isbn/${isbn}`, null, 'bookIsbnResult');
+        }
+
+        function getBookById() {
+            const id = document.getElementById('bookId').value;
+            apiCall('GET', `/books/${id}`, null, 'bookIdResult');
+        }
+
+        function createManualBook() {
+            const data = JSON.parse(document.getElementById('manualBookData').value);
+            apiCall('POST', '/books/manual', data, 'manualBookResult');
+        }
+
+        // 2. 알라딘 API
+        function searchAladin() {
+            const query = document.getElementById('aladinSearchQuery').value;
+            const page = document.getElementById('aladinSearchPage').value;
+            const size = document.getElementById('aladinSearchSize').value;
+            apiCall('GET', `/books/aladin/search?query=${encodeURIComponent(query)}&page=${page}&size=${size}`, null, 'aladinSearchResult');
+        }
+
+        function getAladinByIsbn() {
+            const isbn = document.getElementById('aladinIsbn').value;
+            apiCall('GET', `/books/aladin/isbn/${isbn}`, null, 'aladinIsbnResult');
+        }
+
+        function importByIsbn() {
+            const isbn = document.getElementById('importIsbn').value;
+            apiCall('POST', `/books/aladin/import/isbn/${isbn}`, null, 'importIsbnResult');
+        }
+
+        function importByItemId() {
+            const itemId = document.getElementById('importItemId').value;
+            apiCall('POST', `/books/aladin/import/item/${itemId}`, null, 'importItemIdResult');
+        }
+
+        function importFromSearch() {
+            const query = document.getElementById('importSearchQuery').value;
+            const page = document.getElementById('importSearchPage').value;
+            const size = document.getElementById('importSearchSize').value;
+            apiCall('POST', `/books/aladin/import/search?query=${encodeURIComponent(query)}&page=${page}&size=${size}`, null, 'importSearchResult');
+        }
+
+        // 3. 서재 API
+        function addToLibrary() {
+            const bookId = document.getElementById('addLibraryBookId').value;
+            const status = document.getElementById('addLibraryStatus').value;
+            apiCall('POST', '/library/books', { bookId: parseInt(bookId), status }, 'addLibraryResult');
+        }
+
+        function getLibraryBooks() {
+            const status = document.getElementById('libraryStatus').value;
+            const page = document.getElementById('libraryPage').value;
+            const size = document.getElementById('librarySize').value;
+            let url = `/library/books?page=${page}&size=${size}`;
+            if (status) url += `&status=${status}`;
+            apiCall('GET', url, null, 'libraryBooksResult');
+        }
+
+        function getLibraryBook() {
+            const id = document.getElementById('libraryBookId').value;
+            apiCall('GET', `/library/books/${id}`, null, 'libraryBookResult');
+        }
+
+        function updateLibraryBook() {
+            const id = document.getElementById('updateLibraryId').value;
+            const status = document.getElementById('updateLibraryStatus').value;
+            const currentPage = document.getElementById('updateCurrentPage').value;
+            const rating = document.getElementById('updateRating').value;
+            const data = {};
+            if (status) data.status = status;
+            if (currentPage) data.currentPage = parseInt(currentPage);
+            if (rating) data.userRating = parseInt(rating);
+            apiCall('PATCH', `/library/books/${id}`, data, 'updateLibraryResult');
+        }
+
+        function deleteLibraryBook() {
+            const id = document.getElementById('deleteLibraryId').value;
+            apiCall('DELETE', `/library/books/${id}`, null, 'deleteLibraryResult');
+        }
+
+        function startReread() {
+            const id = document.getElementById('rereadLibraryId').value;
+            apiCall('POST', `/library/books/${id}/reread`, null, 'rereadResult');
+        }
+
+        // 4. 집중 모드 API
+        function startFlowSession() {
+            const userLibraryId = document.getElementById('flowLibraryId').value;
+            const startPage = document.getElementById('flowStartPage').value;
+            const videoUrl = document.getElementById('flowVideoUrl').value;
+            const data = { userLibraryId: parseInt(userLibraryId) };
+            if (startPage) data.startPage = parseInt(startPage);
+            if (videoUrl) data.videoUrl = videoUrl;
+            apiCall('POST', '/flow/sessions/start', data, 'startFlowResult');
+        }
+
+        function getActiveSession() {
+            apiCall('GET', '/flow/sessions/active', null, 'activeSessionResult');
+        }
+
+        function endFlowSession() {
+            const id = document.getElementById('endSessionId').value;
+            const endPage = document.getElementById('endPage').value;
+            const data = {};
+            if (endPage) data.endPage = parseInt(endPage);
+            apiCall('POST', `/flow/sessions/${id}/end`, data, 'endFlowResult');
+        }
+
+        function createFlowMemo() {
+            const sessionId = document.getElementById('memoSessionId').value;
+            const content = document.getElementById('memoContent').value;
+            const pageNumber = document.getElementById('memoPage').value;
+            const data = { content };
+            if (pageNumber) data.pageNumber = parseInt(pageNumber);
+            apiCall('POST', `/flow/sessions/${sessionId}/memos`, data, 'createMemoResult');
+        }
+
+        function getFlowMemos() {
+            const sessionId = document.getElementById('getMemosSessionId').value;
+            apiCall('GET', `/flow/sessions/${sessionId}/memos`, null, 'getMemosResult');
+        }
+
+        function getFlowSession() {
+            const sessionId = document.getElementById('getSessionId').value;
+            apiCall('GET', `/flow/sessions/${sessionId}`, null, 'getSessionResult');
+        }
+
+        // 5. 독서 노트 API
+        function getBookNote() {
+            const id = document.getElementById('getNoteLibraryId').value;
+            apiCall('GET', `/library/books/${id}/note`, null, 'getNoteResult');
+        }
+
+        function createBookNote() {
+            const id = document.getElementById('createNoteLibraryId').value;
+            const noteType = document.getElementById('createNoteType').value;
+            const content = document.getElementById('createNoteContent').value;
+            apiCall('POST', `/library/books/${id}/note`, { noteType, content }, 'createNoteResult');
+        }
+
+        function updateBookNote() {
+            const id = document.getElementById('updateNoteLibraryId').value;
+            const noteType = document.getElementById('updateNoteType').value;
+            const content = document.getElementById('updateNoteContent').value;
+            const data = {};
+            if (noteType) data.noteType = noteType;
+            if (content) data.content = content;
+            apiCall('PATCH', `/library/books/${id}/note`, data, 'updateNoteResult');
+        }
+
+        // 6. 통계 API
+        function getStatsSummary() {
+            apiCall('GET', '/statistics/summary', null, 'statsSummaryResult');
+        }
+
+        function getMonthlyStats() {
+            const year = document.getElementById('monthlyYear').value;
+            apiCall('GET', `/statistics/monthly?year=${year}`, null, 'monthlyStatsResult');
+        }
+
+        function getCalendar() {
+            const year = document.getElementById('calendarYear').value;
+            const month = document.getElementById('calendarMonth').value;
+            apiCall('GET', `/statistics/calendar?year=${year}&month=${month}`, null, 'calendarResult');
+        }
+
+        // 7. 홈 API
+        function getProfileCard() {
+            apiCall('GET', '/home/profile-card', null, 'profileCardResult');
+        }
+
+        function getLiteraryCard() {
+            apiCall('GET', '/home/literary-card', null, 'literaryCardResult');
+        }
+
+        function getReadingCard() {
+            apiCall('GET', '/home/reading-card', null, 'readingCardResult');
+        }
+
+        // 8. 우편함 API
+        function getNotices() {
+            const page = document.getElementById('noticesPage').value;
+            const size = document.getElementById('noticesSize').value;
+            apiCall('GET', `/mailbox/notices?page=${page}&size=${size}`, null, 'noticesResult');
+        }
+
+        function getPersonalMail() {
+            const page = document.getElementById('mailPage').value;
+            const size = document.getElementById('mailSize').value;
+            apiCall('GET', `/mailbox/mail?page=${page}&size=${size}`, null, 'mailResult');
+        }
+
+        function markAsRead() {
+            const id = document.getElementById('readMailId').value;
+            apiCall('PATCH', `/mailbox/${id}/read`, null, 'readMailResult');
+        }
+
+        function sendFeedback() {
+            const subject = document.getElementById('feedbackSubject').value;
+            const content = document.getElementById('feedbackContent').value;
+            apiCall('POST', '/mailbox/feedback', { subject, content }, 'feedbackResult');
+        }
+
+        // 9. 프로필 API
+        function getProfile() {
+            apiCall('GET', '/profile', null, 'profileResult');
+        }
+
+        function updateProfile() {
+            const nickname = document.getElementById('profileNickname').value;
+            const bio = document.getElementById('profileBio').value;
+            const profileImageUrl = document.getElementById('profileImage').value;
+            const data = {};
+            if (nickname) data.nickname = nickname;
+            if (bio) data.bio = bio;
+            if (profileImageUrl) data.profileImageUrl = profileImageUrl;
+            apiCall('PATCH', '/profile', data, 'updateProfileResult');
+        }
+    </script>
+</body>
+</html>

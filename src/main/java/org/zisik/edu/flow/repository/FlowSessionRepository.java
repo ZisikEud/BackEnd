@@ -34,4 +34,10 @@ public interface FlowSessionRepository extends JpaRepository<FlowSession, Long> 
            "WHERE fs.accountId = :accountId " +
            "ORDER BY fs.sessionDate DESC")
     List<LocalDate> getAllReadingDates(@Param("accountId") Long accountId);
+
+    @Query("SELECT SUM(fs.duration) FROM FlowSession fs WHERE fs.userLibraryId = :userLibraryId")
+    Long getTotalDurationByUserLibraryId(@Param("userLibraryId") Long userLibraryId);
+
+    @Query("SELECT COUNT(fs) FROM FlowSession fs WHERE fs.userLibraryId = :userLibraryId")
+    Integer countByUserLibraryId(@Param("userLibraryId") Long userLibraryId);
 }

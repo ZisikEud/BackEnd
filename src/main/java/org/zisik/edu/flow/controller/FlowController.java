@@ -6,11 +6,14 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.zisik.edu.config.auth.PrincipalDetails;
+import org.zisik.edu.flow.request.CreateBookmarkRequest;
 import org.zisik.edu.flow.request.CreateFlowMemoRequest;
 import org.zisik.edu.flow.request.EndFlowSessionRequest;
 import org.zisik.edu.flow.request.StartFlowSessionRequest;
+import org.zisik.edu.flow.response.BookmarkResponse;
 import org.zisik.edu.flow.response.FlowMemoResponse;
 import org.zisik.edu.flow.response.FlowSessionResponse;
+import org.zisik.edu.flow.response.FlowSessionResultResponse;
 import org.zisik.edu.flow.service.FlowService;
 
 import java.util.List;
@@ -65,5 +68,37 @@ public class FlowController {
             @AuthenticationPrincipal PrincipalDetails principal,
             @PathVariable Long id) {
         return flowService.getSession(principal.getAccount().getId(), id);
+    }
+
+    @GetMapping("/sessions/{id}/result")
+    public FlowSessionResultResponse getSessionResult(
+            @AuthenticationPrincipal PrincipalDetails principal,
+            @PathVariable Long id) {
+        return flowService.getSessionResult(principal.getAccount().getId(), id);
+    }
+
+    // ==================== Bookmark Endpoints ====================
+
+    @PostMapping("/bookmarks")
+    @ResponseStatus(HttpStatus.CREATED)
+    public BookmarkResponse createBookmark(
+            @AuthenticationPrincipal PrincipalDetails principal,
+            @Valid @RequestBody CreateBookmarkRequest request) {
+        return flowService.createBookmark(principal.getAccount().getId(), request);
+    }
+
+    @GetMapping("/bookmarks")
+    public List<BookmarkResponse> getBookmarks(
+            @AuthenticationPrincipal PrincipalDetails principal,
+            @RequestParam Long userLibraryId) {
+        return flowService.getBookmarks(principal.getAccount().getId(), userLibraryId);
+    }
+
+    @DeleteMapping("/bookmarks/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteBookmark(
+            @AuthenticationPrincipal PrincipalDetails principal,
+            @PathVariable Long id) {
+        flowService.deleteBookmark(principal.getAccount().getId(), id);
     }
 }
